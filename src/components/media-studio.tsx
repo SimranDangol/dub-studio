@@ -149,6 +149,12 @@ const INITIAL_SAMPLE_SEGMENTS: StudioSegment[] = [
   },
 ];
 
+function subtitleText(segment: StudioSegment, showAdaptedText: boolean): string {
+  return showAdaptedText && segment.adaptedText
+    ? segment.adaptedText
+    : segment.sourceText;
+}
+
 const LANGUAGES = [
   "Spanish",
   "French",
@@ -295,6 +301,7 @@ export default function MediaStudio() {
   const autoDuckRef = useRef(autoDuck);
   const segmentsRef = useRef(segments);
   const showSubtitlesRef = useRef(showSubtitles);
+  const showAdaptedSubtitlesRef = useRef(false);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
   const draftLoadedRef = useRef(false);
 
@@ -305,6 +312,10 @@ export default function MediaStudio() {
   useEffect(() => {
     showSubtitlesRef.current = showSubtitles;
   }, [showSubtitles]);
+
+  useEffect(() => {
+    showAdaptedSubtitlesRef.current = pipelineMode !== null;
+  }, [pipelineMode]);
 
   const evaluation = useMemo<TimelineEvaluation | null>(() => {
     if (segments.length === 0) {
@@ -319,8 +330,8 @@ export default function MediaStudio() {
     const match = segments.find(
       (item) => currentTime >= item.start && currentTime <= item.end,
     );
-    return match ? match.adaptedText || match.sourceText : null;
-  }, [segments, currentTime]);
+    return match ? subtitleText(match, pipelineMode !== null) : null;
+  }, [segments, currentTime, pipelineMode]);
 
   const setDucking = useCallback((active: boolean) => {
     const graph = graphRef.current;
@@ -1114,7 +1125,9 @@ export default function MediaStudio() {
         const active = segmentsRef.current.find(
           (item) => nowTime >= item.start && nowTime <= item.end,
         );
-        const caption = active?.adaptedText || active?.sourceText;
+        const caption = active
+          ? subtitleText(active, showAdaptedSubtitlesRef.current)
+          : null;
         if (caption) {
           drawSubtitleOverlay(canvasContext, canvas.width, canvas.height, caption);
         }
