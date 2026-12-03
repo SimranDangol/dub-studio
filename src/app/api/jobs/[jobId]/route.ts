@@ -7,6 +7,7 @@ import {
   saveDubJob,
 } from "@/lib/dub/storage";
 import type { DubJob } from "@/lib/dub/schema";
+import { recordTelemetryEvent } from "@/lib/telemetry";
 
 export const maxDuration = 10;
 
@@ -74,6 +75,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ jobId: string }> },
 ): Promise<Response> {
+  const startedAt = Date.now();
   if (!checkUnlockCode(request)) {
     return Response.json({ error: "A valid unlock code is required." }, { status: 401 });
   }
@@ -123,9 +125,32 @@ export async function POST(
     if (latestJob.status !== "completed" && latestJob.status !== "failed") {
       try {
         job = await advanceDubJob(latestJob);
+        const synthesizedSegment = latestJob.stage === "synthesis"
+          ? job.segments[latestJob.nextSegmentIndex]
+          : undefined;
+        const charsUsed = synthesizedSegment?.audioBase64
+          ? synthesizedSegment.adaptedText.length
+          : 0;
+        recordTelemetryEvent({
+          event: `dub_job_${latestJob.stage}`,
+          route: "/api/jobs/[jobId]",
+          mode: job.mode,
+          latencyMs: Date.now() - startedAt,
+          status: 200,
+          charsUsed,
+          segmentCount: job.segments.length || job.sourceSegments.length,
+          fallbackReason: job.fallbackReason,
+        });
       } catch (error) {
         const reason = error instanceof Error ? error.message : "Dubbing job could not continue.";
-        console.error(JSON.stringify({ event: "dub_job_failed", jobId, reason }));
+        recordTelemetryEvent({
+          event: "dub_job_failed",
+          route: "/api/jobs/[jobId]",
+          mode: latestJob.mode,
+          latencyMs: Date.now() - startedAt,
+          status: 500,
+          fallbackReason: reason,
+        });
         job = failDubJob(latestJob, reason);
         await saveDubJob(job);
       }

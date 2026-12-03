@@ -1,6 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { checkUnlockCode, clientIp, consumeCredit } from "@/lib/dub/guard";
 import { createCreativeMcpServer } from "@/lib/agent/mcp";
+import { recordTelemetryEvent } from "@/lib/telemetry";
 
 export const maxDuration = 10;
 
@@ -14,6 +15,7 @@ function protocolError(message: string, status: number): Response {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const startedAt = Date.now();
   if (!checkUnlockCode(request)) {
     return protocolError("A valid unlock code is required.", 401);
   }
@@ -52,12 +54,24 @@ export async function POST(request: Request): Promise<Response> {
   });
   try {
     await server.connect(transport);
-    return await transport.handleRequest(request);
+    const response = await transport.handleRequest(request);
+    recordTelemetryEvent({
+      event: "mcp_tool_request",
+      route: "/api/mcp",
+      mode: "local",
+      latencyMs: Date.now() - startedAt,
+      status: response.status,
+    });
+    return response;
   } catch (error) {
-    console.error(JSON.stringify({
+    recordTelemetryEvent({
       event: "creative_mcp_request_error",
-      error: error instanceof Error ? error.message : "Unknown MCP error",
-    }));
+      route: "/api/mcp",
+      mode: "local",
+      latencyMs: Date.now() - startedAt,
+      status: 500,
+      fallbackReason: error instanceof Error ? error.message : "Unknown MCP error",
+    });
     return protocolError("MCP request could not be handled.", 500);
   } finally {
     try {

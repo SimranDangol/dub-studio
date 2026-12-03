@@ -1,3 +1,4 @@
+import { callGeminiGenerateContent } from "../gemini";
 import type { DubSegmentInput } from "./schema";
 import { z } from "zod";
 
@@ -166,23 +167,14 @@ export async function translateSegments(
     "Do not add explanations or change timing.",
     JSON.stringify(segmentBriefs),
   ].join("\n");
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+  const payload = (await callGeminiGenerateContent(
+    apiKey,
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
     },
-  );
-  if (!response.ok) {
-    throw providerError("Gemini", response.status);
-  }
-  const payload = (await response.json()) as {
+    "Gemini",
+  )) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
   const generated = payload.candidates?.[0]?.content?.parts
@@ -237,7 +229,25 @@ export async function synthesizeWithElevenLabs(
     },
   );
   if (!response.ok) {
-    throw providerError("ElevenLabs", response.status);
+    let detailMessage = "";
+    try {
+      const errorJson = (await response.json()) as {
+        detail?: { message?: string } | string;
+      };
+      if (typeof errorJson.detail === "string") {
+        detailMessage = errorJson.detail;
+      } else if (typeof errorJson.detail?.message === "string") {
+        detailMessage = errorJson.detail.message;
+      }
+    } catch {
+      // Non-JSON error body; fall back to HTTP status error.
+    }
+    const cleanDetail = detailMessage.trim().slice(0, 180);
+    throw new Error(
+      cleanDetail
+        ? `ElevenLabs request failed (${response.status}): ${cleanDetail}`
+        : `ElevenLabs request failed (${response.status}).`,
+    );
   }
   if (!response.headers.get("content-type")?.toLowerCase().includes("audio")) {
     throw new Error("ElevenLabs did not return an audio response.");

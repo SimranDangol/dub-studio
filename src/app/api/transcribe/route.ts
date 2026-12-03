@@ -6,6 +6,7 @@ import {
   type TranscriptResult,
 } from "@/lib/dub/providers";
 import { MAX_CLIP_SECONDS } from "@/lib/dub/schema";
+import { recordTelemetryEvent } from "@/lib/telemetry";
 
 export const maxDuration = 10;
 
@@ -17,6 +18,7 @@ function failure(message: string, status: number): Response {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const startedAt = Date.now();
   if (!checkUnlockCode(request)) {
     return failure("A valid unlock code is required.", 401);
   }
@@ -84,6 +86,16 @@ export async function POST(request: Request): Promise<Response> {
       result = makeDemoTranscript(duration, reason);
     }
   }
+
+  recordTelemetryEvent({
+    event: "transcribe_completed",
+    route: "/api/transcribe",
+    mode: result.mode,
+    latencyMs: Date.now() - startedAt,
+    status: 200,
+    segmentCount: result.segments.length,
+    fallbackReason: result.fallbackReason,
+  });
 
   return Response.json({
     ...result,

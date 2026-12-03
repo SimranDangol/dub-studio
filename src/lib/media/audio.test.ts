@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { encodePcm16Wav, EXTRACTION_SAMPLE_RATE } from "./audio";
+import {
+  computeSegmentPlaybackRate,
+  decodeBase64ToArrayBuffer,
+  encodePcm16Wav,
+  EXTRACTION_SAMPLE_RATE,
+} from "./audio";
+import { clearStudioDraft, loadStudioDraft, saveStudioDraft } from "./draft-storage";
 
 describe("encodePcm16Wav", () => {
   it("writes a mono 16 kHz PCM WAV header and payload", async () => {
@@ -37,5 +43,33 @@ describe("encodePcm16Wav", () => {
     expect(() =>
       encodePcm16Wav([new Float32Array(2), new Float32Array(1)], 16_000),
     ).toThrow(/same number of samples/i);
+  });
+
+  it("computes bounded playback rates and decodes base64 audio bytes", () => {
+    expect(computeSegmentPlaybackRate(1.5, 2.0)).toBe(1);
+    expect(computeSegmentPlaybackRate(2.4, 2.0)).toBe(1.2);
+    expect(computeSegmentPlaybackRate(5.0, 2.0)).toBe(1.35);
+
+    const decoded = new Uint8Array(decodeBase64ToArrayBuffer("SGVsbG8="));
+    expect(Array.from(decoded)).toEqual([72, 101, 108, 108, 111]);
+  });
+
+  it("no-ops draft persistence cleanly when IndexedDB is unavailable", async () => {
+    await expect(loadStudioDraft()).resolves.toBeNull();
+    await expect(clearStudioDraft()).resolves.toBeUndefined();
+    await expect(saveStudioDraft({
+      video: null,
+      dub: null,
+      targetLanguage: "Spanish",
+      originalVolume: 0.8,
+      dubVolume: 1,
+      autoDuck: true,
+      showSubtitles: true,
+      segments: [],
+      selectedSegmentId: null,
+      history: { undo: [], redo: [] },
+      pipelineMode: null,
+      updatedAt: 0,
+    })).resolves.toBeUndefined();
   });
 });
