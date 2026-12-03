@@ -9,7 +9,7 @@ import {
 import type { DubJob } from "@/lib/dub/schema";
 import { recordTelemetryEvent } from "@/lib/telemetry";
 
-export const maxDuration = 10;
+export const maxDuration = 30;
 
 function publicJob(job: Awaited<ReturnType<typeof loadDubJob>>) {
   if (!job) {

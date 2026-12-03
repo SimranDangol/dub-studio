@@ -11,6 +11,8 @@ import {
 import { recordTelemetryEvent } from "@/lib/telemetry";
 import { ZodError } from "zod";
 
+export const maxDuration = 30;
+
 const MAX_REQUEST_BYTES = 1_000_000;
 
 function failure(message: string, status: number): Response {
