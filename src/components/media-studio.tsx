@@ -94,6 +94,20 @@ interface AgentApiResponse {
   error?: string;
 }
 
+interface HealthSummary {
+  providers: {
+    groq: boolean;
+    gemini: boolean;
+    elevenlabs: boolean;
+  };
+  storage: "redis" | "memory" | "misconfigured";
+  telemetry: {
+    totalRequests: number;
+    avgLatencyMs: number;
+    charsSynthesized: number;
+  };
+}
+
 const SAMPLE_VIDEO: SelectedMedia = {
   name: "city-sample.webm",
   url: "/samples/city-sample.webm",
@@ -260,6 +274,7 @@ export default function MediaStudio() {
 
   const [pipelineStage, setPipelineStage] = useState<string | null>(null);
   const [pipelineMode, setPipelineMode] = useState<string | null>(null);
+  const [health, setHealth] = useState<HealthSummary | null>(null);
   const [exporting, setExporting] = useState<"extract" | "wav" | "webm" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -485,6 +500,23 @@ export default function MediaStudio() {
     }
   }, [dub.url]);
 
+  const refreshHealth = useCallback(async () => {
+    try {
+      const response = await fetch("/api/health", { cache: "no-store" });
+      if (!response.ok) {
+        return;
+      }
+      const data = (await response.json()) as HealthSummary;
+      setHealth(data);
+    } catch {
+      // Health telemetry refresh is informational only.
+    }
+  }, []);
+
+  useEffect(() => {
+    void Promise.resolve().then(() => refreshHealth());
+  }, [refreshHealth]);
+
   useEffect(() => {
     return () => {
       if (videoObjectUrlRef.current) {
@@ -689,6 +721,7 @@ export default function MediaStudio() {
       setError(messageFromError(pipelineError));
     } finally {
       setPipelineStage(null);
+      void refreshHealth();
     }
   };
 
@@ -759,6 +792,7 @@ export default function MediaStudio() {
       setAgentError(messageFromError(err));
     } finally {
       setAgentBusy(false);
+      void refreshHealth();
     }
   };
 
@@ -1407,6 +1441,30 @@ export default function MediaStudio() {
           selectedSegmentId={selectedSegmentId}
           onSelectSegment={handleSelectSegment}
         />
+
+        {health && (
+          <footer className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-zinc-900/40 px-4 py-2.5 text-[11px] text-zinc-400">
+            <div className="flex flex-wrap items-center gap-2 font-mono">
+              <span className="text-zinc-500 uppercase">Runtime</span>
+              <span className={health.providers.groq ? "text-emerald-300" : "text-zinc-500"}>
+                Groq:{health.providers.groq ? "on" : "demo"}
+              </span>
+              <span className={health.providers.gemini ? "text-emerald-300" : "text-zinc-500"}>
+                Gemini:{health.providers.gemini ? "on" : "demo"}
+              </span>
+              <span className={health.providers.elevenlabs ? "text-emerald-300" : "text-zinc-500"}>
+                ElevenLabs:{health.providers.elevenlabs ? "on" : "demo"}
+              </span>
+              <span className="text-zinc-700">·</span>
+              <span>Storage:{health.storage}</span>
+            </div>
+            <div className="flex items-center gap-3 font-mono text-zinc-500">
+              <span>{health.telemetry.totalRequests} req</span>
+              <span>{health.telemetry.avgLatencyMs} ms avg</span>
+              <span>{health.telemetry.charsSynthesized} TTS chars</span>
+            </div>
+          </footer>
+        )}
       </main>
     </div>
   );

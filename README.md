@@ -22,9 +22,9 @@ The Studio includes generated demo clips in `public/samples/` and lets you load 
 
 All media processing and exports stay in the browser. WebM export requires a browser with `MediaRecorder`, canvas capture, and Web Audio support.
 
-## Health check
+## Health check and telemetry
 
-`GET /api/health` returns `{ "status": "ok" }`.
+`GET /api/health` returns `{ "status": "ok", "providers": { ... }, "storage": "redis" | "memory", "telemetry": { ... } }` without exposing secrets. API routes (`/api/transcribe`, `/api/jobs/[jobId]`, `/api/agent`, `/api/mcp`) emit structured JSON telemetry (`latencyMs`, `mode`, `charsUsed`, `segmentCount`, `withinFifteenPercent`, `fallbackReason`).
 
 ## Transcription and dubbing API
 
@@ -48,4 +48,13 @@ The creative agent is limited to 20 requests per IP per hour and MCP to 120 requ
 
 - Next.js App Router, React, TypeScript, and Tailwind CSS
 - Zod, Lucide React, and the Model Context Protocol SDK
-- Vitest and the Vite React plugin for unit and evaluation tests (`npm test`)
+- Vitest and the Vite React plugin for unit and evaluation tests (`npm test`, `npm run eval`)
+
+## Deploying on Vercel (Free Tier)
+
+1. Import the repository on Vercel and set the root directory to the Next.js project root.
+2. Add environment variables from `.env.example`:
+   - `GROQ_API_KEY`, `GEMINI_API_KEY`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`
+   - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (recommended on serverless for persistent job state and per-IP rate limiting)
+   - Optional `DUB_UNLOCK_CODE` to gate live provider runs behind a passcode header (`x-dub-unlock-code`)
+3. Browser-side 16 kHz WAV extraction keeps `/api/transcribe` payloads under 1.5 MB, stepped job execution avoids serverless timeouts, and browser Web Audio / Canvas `MediaRecorder` handles mixing and `.wav` / `.webm` exports with zero server-side `ffmpeg`.

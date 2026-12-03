@@ -7,6 +7,7 @@ import {
   MAX_HISTORY_ENTRIES,
   type TimelineHistory,
 } from "@/lib/agent/tools";
+import { recordTelemetryEvent } from "@/lib/telemetry";
 import { ZodError } from "zod";
 
 const MAX_REQUEST_BYTES = 1_000_000;
@@ -16,6 +17,7 @@ function failure(message: string, status: number): Response {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const startedAt = Date.now();
   if (!checkUnlockCode(request)) {
     return failure("A valid unlock code is required.", 401);
   }
@@ -114,12 +116,24 @@ export async function POST(request: Request): Promise<Response> {
     }
     : history;
 
+  const evaluation = evaluateTimeline(nextTimeline);
+  recordTelemetryEvent({
+    event: "creative_agent_edit",
+    route: "/api/agent",
+    mode: plan.mode,
+    latencyMs: Date.now() - startedAt,
+    status: 200,
+    segmentCount: nextTimeline.segments.length,
+    withinFifteenPercent: evaluation.withinFifteenPercent,
+    fallbackReason: plan.fallbackReason,
+  });
+
   return Response.json({
     timeline: nextTimeline,
     history: nextHistory,
     toolCalls: plan.calls,
     results: toolResults,
-    evaluation: evaluateTimeline(nextTimeline),
+    evaluation,
     mode: plan.mode,
     fallbackReason: plan.fallbackReason,
     remaining: allowance.remaining,
