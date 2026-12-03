@@ -4,13 +4,62 @@ A browser-first workspace for translating and dubbing video. Built with Next.js 
 
 ## Getting started
 
-```bash
-npm install
+```powershell
+npm ci
 Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Provider credentials are optional for the initial Studio shell; configure them in `.env.local` as later pipeline features are added.
+Use Node.js 24 and npm, matching the CI runtime.
+
+Open [http://localhost:3000](http://localhost:3000). Without provider credentials, the Studio shell and sample preview still work, but pipeline steps that require unavailable providers use clearly labeled demo or mixed fallbacks.
+
+## Step-by-step: transcribe and dub a video
+
+1. Load a video with **Video**, or start with the built-in sample. The original video is read locally by your browser.
+2. Choose a target language. Changing this menu does not start translation by itself.
+3. Click **Transcribe & Dub** and wait for the pipeline to finish:
+   - Your browser extracts mono, 16 kHz PCM WAV audio.
+   - Groq Whisper transcribes speech into timestamped segments.
+   - Gemini translates the segments into the selected language.
+   - ElevenLabs generates speech for each translated segment when configured.
+4. Review the timeline: **SRC** is the source transcript and **DUB** is the adapted text. **Subs** toggles captions over the video. The initial sample shows original English captions until a dubbing run completes; afterward, captions show the generated target-language text.
+5. Adjust the original/dub volume and auto-ducking. Use **16 kHz WAV** to extract source audio, **Mix WAV** to export the current audio mix, or **Export WebM** to record video with processed audio and visible captions.
+
+The sample timeline is a preview, not a completed dubbing job. It contains Spanish sample text in the timeline. A real translation is generated only when you run **Transcribe & Dub**.
+
+## Video, audio, and usage limits
+
+- Dubbing supports clips up to **45 seconds**.
+- The extracted audio sent to `/api/transcribe` must be at most **1.5 MB**, mono, 16 kHz, and 16-bit PCM WAV. The 45-second limit is designed to fit under the upload cap.
+- A dubbing job accepts **1–8 non-overlapping segments**. Groq transcription output is consolidated to at most eight segments.
+- The original video is processed locally; the server receives the extracted WAV, not the original video file. Browser codec support and available memory still affect which local videos can be played.
+- Per IP, the API allows **10 transcription requests** and **5 dubbing jobs per hour**. The creative agent allows 20 requests per hour and MCP allows 120 requests per hour.
+
+The file picker accepts browser-supported video and audio formats. WebM export requires Web Audio, canvas capture, and `MediaRecorder` support in the browser.
+
+## Provider setup and fallback behavior
+
+Copy `.env.example` to `.env.local`, add the credentials you need, and restart the development server after changing them:
+
+| Variable | Purpose |
+| --- | --- |
+| `GROQ_API_KEY` | Groq Whisper transcription |
+| `GEMINI_API_KEY` | Gemini translation and creative-agent planning |
+| `ELEVENLABS_API_KEY` | Speech synthesis |
+| `ELEVENLABS_VOICE_ID` | ElevenLabs voice used for synthesis |
+| `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Persistent serverless job state and rate limits |
+| `DUB_UNLOCK_CODE` | Optional passcode required by API routes |
+
+Never commit `.env` or `.env.local`. When providers are missing, unavailable, or time out:
+
+- Groq failure returns a clearly labeled demo transcript.
+- Gemini translation failure returns labeled demo adaptation. The job can complete, but its text is not a real translation.
+- ElevenLabs failure can leave translated text available without generated audio for affected segments.
+
+`GET /api/health` reports whether provider credentials are configured and whether storage uses Redis or memory. A provider marked `true` means its key is present; it does **not** prove the provider API is reachable or that a request will succeed. If the UI says `Groq → Demo Adaptation` and mentions a timeout, Groq succeeded but translation fell back.
+
+For serverless deployment, configure **both** Upstash Redis variables. Without Redis, state is held in process memory and is not reliable across serverless instances. A partially configured Redis connection fails explicitly.
 
 ## Browser media engine
 
@@ -20,7 +69,7 @@ The Studio starts with `public/samples/video-project.mp4` and a sample dub track
 - **Export mix WAV** renders the original and dubbed tracks with their current levels and ducking in an `OfflineAudioContext`.
 - **Export video WebM** records the video canvas and processed mixer output using `MediaRecorder`.
 
-All media processing and exports stay in the browser. WebM export requires a browser with `MediaRecorder`, canvas capture, and Web Audio support.
+Playback, audio extraction, local alignment, mixing, and exports run in the browser. Transcription, translation, and speech synthesis use the configured providers. WebM export requires a browser with `MediaRecorder`, canvas capture, and Web Audio support.
 
 ## Health check and telemetry
 
@@ -42,6 +91,8 @@ Rate limits and job state use Upstash Redis when both `UPSTASH_REDIS_REST_URL` a
 - Gemini selects among `adapt_segment_duration`, `regenerate_segment`, `shift_segment`, `set_mix_levels`, and `evaluate_timeline`. If Gemini is unavailable, supported basic edits use an explicitly labeled deterministic demo planner.
 - `POST /api/mcp` implements stateless Streamable HTTP MCP. Its five tools accept a timeline and return a validated updated timeline or timing evaluation. Use `tools/list` to inspect available tools and `tools/call` to invoke one.
 
+MCP clients must send POST requests to `/api/mcp`; opening the endpoint in a browser sends GET and returns the expected “Use POST” response.
+
 The creative agent is limited to 20 requests per IP per hour and MCP to 120 requests per IP per hour. Timeline/history state is passed by the caller, so undo/redo does not depend on server memory. The optional `DUB_UNLOCK_CODE` applies to agent requests and MCP requests.
 
 ## Stack
@@ -50,11 +101,36 @@ The creative agent is limited to 20 requests per IP per hour and MCP to 120 requ
 - Zod, Lucide React, and the Model Context Protocol SDK
 - Vitest and the Vite React plugin for unit and evaluation tests (`npm test`, `npm run eval`)
 
-## Deploying on Vercel (Free Tier)
+## Tests, evaluations, and production build
 
-1. Import the repository on Vercel and set the root directory to the Next.js project root.
-2. Add environment variables from `.env.example`:
+Run the same checks as CI from the project root:
+
+```powershell
+npm ci
+npm run lint
+npx next typegen
+npx tsc --noEmit
+npm test
+npm run eval
+npm run build
+```
+
+- `npm test` runs the unit and API-route tests.
+- `npm run eval` runs the focused creative-agent and dubbing evaluation suite. It checks timing-drift thresholds, overlap prevention, natural-language tool routing, translation validation, Gemini model/timeout fallback, audio playback-rate bounds, and telemetry/readiness behavior.
+- Provider calls in automated tests are mocked. Passing tests does not verify live provider credentials, quotas, or network availability; test those with a short real clip after deployment.
+- GitHub Actions runs lint, Next.js type generation, TypeScript, tests, evaluations, and a production build on pull requests to `main` and pushes to `main`.
+
+## Deploying on Vercel
+
+1. Import the GitHub repository on Vercel and set the root directory to the folder containing `package.json`.
+2. In **Project Settings → Git**, confirm the **Production Branch**. This repository’s feature branch (`feat/ci`) is not production by itself; a push there may create only a preview deployment. Merge the reviewed feature pull request into the configured production branch (commonly `main`) after CI passes.
+3. Add the provider variables listed above in **Project Settings → Environment Variables**, selecting the **Production** environment:
    - `GROQ_API_KEY`, `GEMINI_API_KEY`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`
-   - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (recommended on serverless for persistent job state and per-IP rate limiting)
-   - Optional `DUB_UNLOCK_CODE` to gate live provider runs behind a passcode header (`x-dub-unlock-code`)
-3. Browser-side 16 kHz WAV extraction keeps `/api/transcribe` payloads under 1.5 MB, stepped job execution avoids serverless timeouts, and browser Web Audio / Canvas `MediaRecorder` handles mixing and `.wav` / `.webm` exports with zero server-side `ffmpeg`.
+   - Both Upstash Redis variables for reliable serverless job state and per-IP rate limits
+   - Optional `DUB_UNLOCK_CODE` to require a passcode (`x-dub-unlock-code`)
+4. If you add or change environment variables, redeploy so the production deployment receives them. If `DUB_UNLOCK_CODE` is set, enter the same code in the Studio’s **Access** control before running the provider pipeline.
+5. After merging, open Vercel **Deployments** and wait for the deployment for the production branch/commit to show **Ready**.
+6. Open `https://<your-domain>/api/health`. Confirm `status` is `ok`, expected providers are configured, and storage is `redis`.
+7. Run **Transcribe & Dub** on a short clip. Confirm the result is provider-backed and includes generated audio. A notice such as `Groq → Demo Adaptation` means translation fell back; the health endpoint checks key presence, not successful API access.
+
+Browser-side WAV extraction sends no more than 1.5 MB of audio to the transcription API. Job execution is split into steps to reduce serverless timeout risk. Mixing and `.wav` / `.webm` exports use browser Web Audio and Canvas `MediaRecorder`; no server-side `ffmpeg` is required.
