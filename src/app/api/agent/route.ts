@@ -1,4 +1,5 @@
 import { checkUnlockCode, clientIp, consumeCredit } from "@/lib/dub/guard";
+import { synthesizeWithElevenLabs } from "@/lib/dub/providers";
 import { planTimelineEdit } from "@/lib/agent/planner";
 import {
   AgentRequestSchema,
@@ -116,6 +117,44 @@ export async function POST(request: Request): Promise<Response> {
     }
     : history;
 
+  const regeneratedAudio: Record<string, {
+    audioBase64: string | null;
+    audioContentType: "audio/mpeg" | null;
+    fallbackReason: string | null;
+  }> = {};
+  let charsUsed = 0;
+
+  const regeneratedIds = Array.from(new Set(
+    plan.calls
+      .filter((call) => call.name === "regenerate_segment")
+      .map((call) => call.arguments.segmentId),
+  ));
+
+  if (regeneratedIds.length > 0 && process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID) {
+    for (const segmentId of regeneratedIds) {
+      const updatedSegment = nextTimeline.segments.find((item) => item.id === segmentId);
+      const previousSegment = timeline.segments.find((item) => item.id === segmentId);
+      if (!updatedSegment || updatedSegment.adaptedText === previousSegment?.adaptedText) {
+        continue;
+      }
+      try {
+        const audioBase64 = await synthesizeWithElevenLabs(updatedSegment.adaptedText);
+        charsUsed += updatedSegment.adaptedText.length;
+        regeneratedAudio[segmentId] = {
+          audioBase64,
+          audioContentType: "audio/mpeg",
+          fallbackReason: null,
+        };
+      } catch (error) {
+        regeneratedAudio[segmentId] = {
+          audioBase64: null,
+          audioContentType: null,
+          fallbackReason: error instanceof Error ? error.message : "Text-to-speech synthesis failed.",
+        };
+      }
+    }
+  }
+
   const evaluation = evaluateTimeline(nextTimeline);
   recordTelemetryEvent({
     event: "creative_agent_edit",
@@ -123,6 +162,7 @@ export async function POST(request: Request): Promise<Response> {
     mode: plan.mode,
     latencyMs: Date.now() - startedAt,
     status: 200,
+    charsUsed,
     segmentCount: nextTimeline.segments.length,
     withinFifteenPercent: evaluation.withinFifteenPercent,
     fallbackReason: plan.fallbackReason,
@@ -133,6 +173,7 @@ export async function POST(request: Request): Promise<Response> {
     history: nextHistory,
     toolCalls: plan.calls,
     results: toolResults,
+    regeneratedAudio,
     evaluation,
     mode: plan.mode,
     fallbackReason: plan.fallbackReason,

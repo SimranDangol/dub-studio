@@ -29,6 +29,8 @@ const timeline: Timeline = {
 
 beforeEach(() => {
   vi.stubEnv("GEMINI_API_KEY", "");
+  vi.stubEnv("ELEVENLABS_API_KEY", "");
+  vi.stubEnv("ELEVENLABS_VOICE_ID", "");
   vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
   vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
   vi.stubEnv("DUB_UNLOCK_CODE", "");
@@ -141,5 +143,32 @@ describe("creative agent API", () => {
       }),
     }));
     expect(response.status).toBe(400);
+  });
+
+  it("re-synthesizes segment audio with ElevenLabs when regenerate_segment changes text", async () => {
+    vi.stubEnv("ELEVENLABS_API_KEY", "unit-test-el-key");
+    vi.stubEnv("ELEVENLABS_VOICE_ID", "JBFqnCBsd6RMkjVDRZzb");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(new Uint8Array([1, 2, 3, 4]), {
+        status: 200,
+        headers: { "content-type": "audio/mpeg" },
+      })),
+    );
+
+    const response = await agentPost(new Request("http://localhost/api/agent", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.93" },
+      body: JSON.stringify({ prompt: "make segment 1 say 'Hallo Welt'", timeline }),
+    }));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.timeline.segments[0].adaptedText).toBe("Hallo Welt");
+    expect(body.regeneratedAudio["segment-1"]).toMatchObject({
+      audioContentType: "audio/mpeg",
+      fallbackReason: null,
+    });
+    expect(typeof body.regeneratedAudio["segment-1"].audioBase64).toBe("string");
   });
 });

@@ -88,6 +88,11 @@ interface AgentApiResponse {
   timeline: Timeline;
   history: TimelineHistory;
   toolCalls: CreativeToolCall[];
+  regeneratedAudio?: Record<string, {
+    audioBase64: string | null;
+    audioContentType: "audio/mpeg" | null;
+    fallbackReason: string | null;
+  }>;
   evaluation: TimelineEvaluation;
   mode: "provider" | "demo" | "local";
   fallbackReason?: string | null;
@@ -288,6 +293,7 @@ export default function MediaStudio() {
   const autoDuckRef = useRef(autoDuck);
   const segmentsRef = useRef(segments);
   const showSubtitlesRef = useRef(showSubtitles);
+  const audioCacheRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
     segmentsRef.current = segments;
@@ -697,6 +703,11 @@ export default function MediaStudio() {
       setSegments(nextSegments);
       setSelectedSegmentId(nextSegments[0]?.id ?? null);
       setHistory(EMPTY_HISTORY);
+      for (const item of nextSegments) {
+        if (item.audioBase64) {
+          audioCacheRef.current.set(`${item.id}::${item.adaptedText}`, item.audioBase64);
+        }
+      }
 
       const hasGeneratedAudio = nextSegments.some((item) => Boolean(item.audioBase64));
       if (hasGeneratedAudio) {
@@ -754,10 +765,23 @@ export default function MediaStudio() {
 
       const previousById = new Map(segments.map((item) => [item.id, item]));
       let timingsChanged = false;
+      let audioChanged = false;
       const mergedSegments: StudioSegment[] = data.timeline.segments.map((item) => {
         const previous = previousById.get(item.id);
         if (previous && (previous.start !== item.start || previous.end !== item.end)) {
           timingsChanged = true;
+        }
+        const regen = data.regeneratedAudio?.[item.id];
+        if (regen?.audioBase64) {
+          audioCacheRef.current.set(`${item.id}::${item.adaptedText}`, regen.audioBase64);
+        }
+        const cachedAudio = audioCacheRef.current.get(`${item.id}::${item.adaptedText}`) ?? null;
+        const nextAudioBase64 = regen?.audioBase64
+          ?? cachedAudio
+          ?? (previous?.adaptedText === item.adaptedText ? previous.audioBase64 : null);
+
+        if (previous && previous.audioBase64 !== nextAudioBase64) {
+          audioChanged = true;
         }
         return {
           id: item.id,
@@ -766,8 +790,8 @@ export default function MediaStudio() {
           sourceDuration: item.sourceDuration,
           sourceText: item.sourceText,
           adaptedText: item.adaptedText,
-          audioBase64: previous?.audioBase64 ?? null,
-          fallbackReason: previous?.fallbackReason ?? null,
+          audioBase64: nextAudioBase64,
+          fallbackReason: regen?.fallbackReason ?? previous?.fallbackReason ?? null,
         };
       });
 
@@ -789,7 +813,7 @@ export default function MediaStudio() {
         ...current,
       ]);
 
-      if (timingsChanged && mergedSegments.some((item) => Boolean(item.audioBase64))) {
+      if ((timingsChanged || audioChanged) && mergedSegments.some((item) => Boolean(item.audioBase64))) {
         const reAligned = await renderDubSegmentsAsWav(mergedSegments, duration);
         if (reAligned) {
           setDubBlob(reAligned, `dub-${targetLanguage.toLowerCase()}-edited.wav`);
