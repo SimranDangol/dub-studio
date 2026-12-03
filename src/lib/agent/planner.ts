@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { callGeminiGenerateContent } from "../gemini";
 import {
   CreativeToolCallSchema,
   type CreativeToolCall,
@@ -202,36 +203,28 @@ export async function planTimelineEdit(
   }
 
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    const rawPayload = await callGeminiGenerateContent(
+      apiKey,
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: [
-                "Choose one to three creative timeline tools to carry out the user's edit.",
-                "Use only the supplied timeline and exact segment IDs. Never invent IDs.",
-                "Preserve segment timing constraints, use evaluate_timeline for analysis, and keep rewritten speech concise.",
-                `Timeline: ${JSON.stringify(timeline)}`,
-                `User request: ${prompt}`,
-              ].join("\n"),
-            }],
+        contents: [{
+          parts: [{
+            text: [
+              "Choose one to three creative timeline tools to carry out the user's edit.",
+              "Use only the supplied timeline and exact segment IDs. Never invent IDs.",
+              "Preserve segment timing constraints, use evaluate_timeline for analysis, and keep rewritten speech concise.",
+              `Timeline: ${JSON.stringify(timeline)}`,
+              `User request: ${prompt}`,
+            ].join("\n"),
           }],
-          tools: [{ functionDeclarations: FUNCTION_DECLARATIONS }],
-          toolConfig: { functionCallingConfig: { mode: "ANY" } },
-          generationConfig: { temperature: 0.2 },
-        }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(6_500),
+        }],
+        tools: [{ functionDeclarations: FUNCTION_DECLARATIONS }],
+        toolConfig: { functionCallingConfig: { mode: "ANY" } },
+        generationConfig: { temperature: 0.2 },
       },
+      "Gemini agent",
     );
-    if (!response.ok) {
-      throw new Error(`Gemini agent request failed (${response.status}).`);
-    }
 
-    const payload = GeminiResponseSchema.parse(await response.json());
+    const payload = GeminiResponseSchema.parse(rawPayload);
     const parts = payload.candidates?.[0]?.content?.parts ?? [];
     const functionCalls = parts.flatMap((part) => part.functionCall ? [part.functionCall] : []);
     if (functionCalls.length < 1 || functionCalls.length > 3) {

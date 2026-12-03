@@ -192,6 +192,32 @@ describe("dub-studio evaluation suite", () => {
     expect(computeSegmentPlaybackRate(4.0, 1.5)).toBe(1.35);
   });
 
+  it("falls back to the next Gemini Flash model when an older model returns 404", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "eval-gemini-key");
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          candidates: [
+            {
+              content: {
+                parts: [{ text: JSON.stringify([{ id: "s1", text: "Hallo." }]) }],
+              },
+            },
+          ],
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const translated = await translateSegments(
+      [{ id: "s1", start: 0, end: 1.5, text: "Hello." }],
+      "German",
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(translated).toEqual(["Hallo."]);
+  });
+
   it("records structured telemetry and exposes readiness without leaking secrets", async () => {
     vi.stubEnv("GROQ_API_KEY", "secret-groq-value");
     vi.stubEnv("GEMINI_API_KEY", "secret-gemini-value");

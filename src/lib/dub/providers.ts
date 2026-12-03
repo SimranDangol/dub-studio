@@ -1,3 +1,4 @@
+import { callGeminiGenerateContent } from "../gemini";
 import type { DubSegmentInput } from "./schema";
 import { z } from "zod";
 
@@ -166,23 +167,14 @@ export async function translateSegments(
     "Do not add explanations or change timing.",
     JSON.stringify(segmentBriefs),
   ].join("\n");
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+  const payload = (await callGeminiGenerateContent(
+    apiKey,
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
     },
-  );
-  if (!response.ok) {
-    throw providerError("Gemini", response.status);
-  }
-  const payload = (await response.json()) as {
+    "Gemini",
+  )) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
   const generated = payload.candidates?.[0]?.content?.parts
