@@ -50,7 +50,7 @@ export function parsePcmWavDuration(buffer: ArrayBuffer): number {
 }
 
 export function makeDemoTranscript(duration: number, fallbackReason: string): TranscriptResult {
-  const segmentDuration = Math.min(duration, 5);
+  const segmentDuration = Math.max(0.001, Math.min(duration, 5));
   return {
     mode: "demo",
     fallbackReason,

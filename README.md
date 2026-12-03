@@ -28,8 +28,8 @@ All media processing and exports stay in the browser. WebM export requires a bro
 
 ## Transcription and dubbing API
 
-- `POST /api/transcribe` accepts multipart form data with a `audio` field containing a mono, 16 kHz, 16-bit PCM WAV. Clips are limited to 45 seconds and 1.5 MB. With `GROQ_API_KEY`, it uses Groq Whisper (`whisper-large-v3-turbo`) for timestamped segments; without a working key it returns an explicitly labeled demo transcript.
-- `POST /api/jobs/dub` accepts JSON shaped like `{ "targetLanguage": "Spanish", "segments": [{ "id": "1", "start": 0, "end": 2.5, "text": "Hello there." }] }` and returns `202` with a `jobId` and `pollUrl`.
+- `POST /api/transcribe` accepts multipart form data with an `audio` field containing a mono, 16 kHz, 16-bit PCM WAV. Clips are limited to 45 seconds and 1.5 MB. With `GROQ_API_KEY`, it uses Groq Whisper (`whisper-large-v3-turbo`) for timestamped segments; without a working key it returns an explicitly labeled demo transcript.
+- `POST /api/jobs/dub` accepts JSON shaped like `{ "targetLanguage": "Spanish", "segments": [{ "id": "1", "start": 0, "end": 2.5, "text": "Hello there." }] }` and returns `202` with a `jobId`, `pollUrl`, and `advanceUrl`.
 - `POST /api/jobs/[jobId]` advances one bounded pipeline step: Gemini duration-aware translation, then one ElevenLabs audio segment per request. `GET /api/jobs/[jobId]` reads job status without side effects. Completed segments include base64 MP3 audio. Missing or unavailable providers produce explicit demo fallback metadata rather than hiding the fallback.
 
 The public limits are 10 transcription requests and 5 dubbing jobs per IP per hour. Clips are capped at 45 seconds and dubbing jobs at 8 non-overlapping segments. Set `DUB_UNLOCK_CODE` to require the matching `x-dub-unlock-code` request header. Configure `GROQ_API_KEY`, `GEMINI_API_KEY`, and `ELEVENLABS_API_KEY` plus `ELEVENLABS_VOICE_ID` to enable providers.

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodePcm16Wav } from "../media/audio";
 import { consumeCredit } from "./guard";
 import { advanceDubJob, createDubJob } from "./jobs";
-import { parsePcmWavDuration } from "./providers";
+import { makeDemoTranscript, parsePcmWavDuration } from "./providers";
 
 beforeEach(() => {
   vi.stubEnv("GROQ_API_KEY", "");
@@ -87,5 +87,9 @@ describe("dub pipeline guards", () => {
     expect(completed.segments[0].adaptedText).toBe("[Demo Spanish] Hello there.");
     expect(completed.segments[0].audioBase64).toBeNull();
     expect(completed.fallbackReason).toMatch(/GEMINI_API_KEY/);
+  });
+
+  it("keeps a non-zero demo transcript time range for very short WAVs", () => {
+    expect(makeDemoTranscript(0.00006, "demo").segments[0].end).toBeGreaterThan(0);
   });
 });
