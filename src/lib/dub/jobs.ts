@@ -134,7 +134,8 @@ export async function advanceDubJob(job: DubJob): Promise<DubJob> {
     }
 
     const nextIndex = index + 1;
-    const hasFallback = segments.some((segment) => segment.fallbackReason !== null);
+    const firstFallback = segments.find((segment) => segment.fallbackReason !== null);
+    const hasFallback = Boolean(firstFallback);
     const complete = nextIndex >= segments.length;
     const next = update(processing, {
       status: complete ? "completed" : "processing",
@@ -142,7 +143,9 @@ export async function advanceDubJob(job: DubJob): Promise<DubJob> {
       nextSegmentIndex: nextIndex,
       segments,
       mode: hasFallback ? "mixed" : "provider",
-      fallbackReason: hasFallback ? "One or more segments used demo fallback." : null,
+      fallbackReason: firstFallback?.fallbackReason
+        ? `One or more segments used demo fallback: ${firstFallback.fallbackReason}`
+        : null,
     });
     await saveDubJob(next);
     return next;

@@ -229,7 +229,25 @@ export async function synthesizeWithElevenLabs(
     },
   );
   if (!response.ok) {
-    throw providerError("ElevenLabs", response.status);
+    let detailMessage = "";
+    try {
+      const errorJson = (await response.json()) as {
+        detail?: { message?: string } | string;
+      };
+      if (typeof errorJson.detail === "string") {
+        detailMessage = errorJson.detail;
+      } else if (typeof errorJson.detail?.message === "string") {
+        detailMessage = errorJson.detail.message;
+      }
+    } catch {
+      // Non-JSON error body; fall back to HTTP status error.
+    }
+    const cleanDetail = detailMessage.trim().slice(0, 180);
+    throw new Error(
+      cleanDetail
+        ? `ElevenLabs request failed (${response.status}): ${cleanDetail}`
+        : `ElevenLabs request failed (${response.status}).`,
+    );
   }
   if (!response.headers.get("content-type")?.toLowerCase().includes("audio")) {
     throw new Error("ElevenLabs did not return an audio response.");

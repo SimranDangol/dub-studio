@@ -238,6 +238,11 @@ export default function SegmentTimeline({
                       </span>
                       {segment.adaptedText || "Pending adaptation"}
                     </p>
+                    {!segment.audioBase64 && segment.fallbackReason && (
+                      <p className="line-clamp-1 font-mono text-[10px] text-amber-300/80">
+                        {segment.fallbackReason}
+                      </p>
+                    )}
                   </div>
                 </button>
               );
