@@ -218,6 +218,32 @@ describe("dub-studio evaluation suite", () => {
     expect(translated).toEqual(["Hallo."]);
   });
 
+  it("falls back to the next Gemini model when the first attempt times out", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "eval-gemini-key");
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new DOMException("The operation was aborted due to timeout", "TimeoutError"))
+      .mockResolvedValueOnce(
+        Response.json({
+          candidates: [
+            {
+              content: {
+                parts: [{ text: JSON.stringify([{ id: "s1", text: "Hola." }]) }],
+              },
+            },
+          ],
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const translated = await translateSegments(
+      [{ id: "s1", start: 0, end: 1.5, text: "Hello." }],
+      "Spanish",
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(translated).toEqual(["Hola."]);
+  });
+
   it("records structured telemetry and exposes readiness without leaking secrets", async () => {
     vi.stubEnv("GROQ_API_KEY", "secret-groq-value");
     vi.stubEnv("GEMINI_API_KEY", "secret-gemini-value");

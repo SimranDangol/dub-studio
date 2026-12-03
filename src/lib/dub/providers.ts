@@ -2,7 +2,7 @@ import { callGeminiGenerateContent } from "../gemini";
 import type { DubSegmentInput } from "./schema";
 import { z } from "zod";
 
-const PROVIDER_TIMEOUT_MS = 6_500;
+const PROVIDER_TIMEOUT_MS = 8_500;
 
 export type TranscriptSegment = {
   id: string;

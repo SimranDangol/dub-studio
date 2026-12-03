@@ -8,7 +8,7 @@ import {
 import { MAX_CLIP_SECONDS } from "@/lib/dub/schema";
 import { recordTelemetryEvent } from "@/lib/telemetry";
 
-export const maxDuration = 10;
+export const maxDuration = 30;
 
 const MAX_UPLOAD_BYTES = 1_500_000;
 const MAX_MULTIPART_BYTES = MAX_UPLOAD_BYTES + 64_000;
