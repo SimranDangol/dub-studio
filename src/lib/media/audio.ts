@@ -158,6 +158,84 @@ export async function renderMixAsWav(options: MixExportOptions): Promise<Blob> {
   }
 }
 
+export interface DubSegmentAudio {
+  start: number;
+  end: number;
+  audioBase64: string | null;
+}
+
+export function computeSegmentPlaybackRate(
+  audioDuration: number,
+  slotDuration: number,
+): number {
+  if (!Number.isFinite(audioDuration) || !Number.isFinite(slotDuration) || audioDuration <= 0 || slotDuration <= 0) {
+    return 1;
+  }
+  if (audioDuration <= slotDuration) {
+    return 1;
+  }
+  return Math.min(1.35, Number((audioDuration / slotDuration).toFixed(3)));
+}
+
+export function decodeBase64ToArrayBuffer(base64: string): ArrayBuffer {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes.buffer;
+}
+
+export async function renderDubSegmentsAsWav(
+  segments: readonly DubSegmentAudio[],
+  durationSeconds: number,
+): Promise<Blob | null> {
+  const active = [...segments]
+    .filter((segment) => Boolean(segment.audioBase64))
+    .sort((a, b) => a.start - b.start);
+  if (active.length === 0) {
+    return null;
+  }
+  if (typeof window === "undefined" || typeof window.AudioContext === "undefined") {
+    throw new Error("Dubbed audio stitching requires a browser with Web Audio support.");
+  }
+
+  const maxSegmentEnd = active.reduce((max, segment) => Math.max(max, segment.end), 0);
+  const totalDuration = Math.max(durationSeconds, maxSegmentEnd, 0.2);
+
+  const decoder = new window.AudioContext();
+  try {
+    const decodedItems = await Promise.all(
+      active.map(async (segment) => ({
+        segment,
+        buffer: await decoder.decodeAudioData(decodeBase64ToArrayBuffer(segment.audioBase64!)),
+      })),
+    );
+
+    const frameCount = Math.max(1, Math.ceil(totalDuration * EXPORT_SAMPLE_RATE));
+    const offline = new OfflineAudioContext(1, frameCount, EXPORT_SAMPLE_RATE);
+
+    for (let index = 0; index < decodedItems.length; index += 1) {
+      const { segment, buffer } = decodedItems[index];
+      const nextStart = decodedItems[index + 1]?.segment.start ?? totalDuration;
+      const maxWindow = Math.max(0.05, nextStart - segment.start);
+      const slotDuration = Math.max(0.05, segment.end - segment.start);
+      const playbackRate = computeSegmentPlaybackRate(buffer.duration, slotDuration);
+
+      const source = offline.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = playbackRate;
+      source.connect(offline.destination);
+      source.start(segment.start, 0, Math.min(buffer.duration, maxWindow * playbackRate));
+    }
+
+    const rendered = await offline.startRendering();
+    return encodePcm16Wav([rendered.getChannelData(0)], EXPORT_SAMPLE_RATE);
+  } finally {
+    await decoder.close();
+  }
+}
+
 async function readSource(source: AudioSource): Promise<ArrayBuffer> {
   if (typeof source !== "string") {
     return source.arrayBuffer();
