@@ -9,7 +9,6 @@ import {
   Loader2,
   Pause,
   Play,
-  RotateCcw,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -704,26 +703,6 @@ export default function MediaStudio() {
     setNotice(null);
   };
 
-  const restoreSamples = () => {
-    if (videoObjectUrlRef.current) {
-      URL.revokeObjectURL(videoObjectUrlRef.current);
-      videoObjectUrlRef.current = null;
-    }
-    if (dubObjectUrlRef.current) {
-      URL.revokeObjectURL(dubObjectUrlRef.current);
-      dubObjectUrlRef.current = null;
-    }
-    setVideo(SAMPLE_VIDEO);
-    setDub(SAMPLE_AUDIO);
-    setSegments(INITIAL_SAMPLE_SEGMENTS);
-    setSelectedSegmentId("segment-1");
-    setHistory(EMPTY_HISTORY);
-    setPipelineMode(null);
-    setError(null);
-    setNotice("Sample clip and timeline restored.");
-    void clearStudioDraft().catch(() => undefined);
-  };
-
   const togglePlayPause = () => {
     const videoElement = videoRef.current;
     if (!videoElement) {
@@ -1276,15 +1255,6 @@ export default function MediaStudio() {
               <span className="truncate">{pipelineStage ?? "Transcribe & Dub"}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={restoreSamples}
-              title="Reset to built-in sample media"
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Reset</span>
-            </button>
           </div>
         </div>
 
