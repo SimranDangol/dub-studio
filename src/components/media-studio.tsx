@@ -39,6 +39,11 @@ import {
   renderMixAsWav,
   type AudioSource,
 } from "@/lib/media/audio";
+import {
+  clearStudioDraft,
+  loadStudioDraft,
+  saveStudioDraft,
+} from "@/lib/media/draft-storage";
 
 interface SelectedMedia {
   name: string;
@@ -294,6 +299,7 @@ export default function MediaStudio() {
   const segmentsRef = useRef(segments);
   const showSubtitlesRef = useRef(showSubtitles);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
+  const draftLoadedRef = useRef(false);
 
   useEffect(() => {
     segmentsRef.current = segments;
@@ -525,6 +531,116 @@ export default function MediaStudio() {
   }, [refreshHealth]);
 
   useEffect(() => {
+    let active = true;
+    void loadStudioDraft()
+      .then((draft) => {
+        if (!active || !draft) {
+          return;
+        }
+        if (draft.video) {
+          if (videoObjectUrlRef.current) {
+            URL.revokeObjectURL(videoObjectUrlRef.current);
+          }
+          const url = URL.createObjectURL(draft.video.blob);
+          videoObjectUrlRef.current = url;
+          setVideo({
+            name: draft.video.name,
+            url,
+            file: new File([draft.video.blob], draft.video.name, {
+              type: draft.video.blob.type || "video/mp4",
+            }),
+          });
+        }
+        if (draft.dub) {
+          if (dubObjectUrlRef.current) {
+            URL.revokeObjectURL(dubObjectUrlRef.current);
+          }
+          const url = URL.createObjectURL(draft.dub.blob);
+          dubObjectUrlRef.current = url;
+          setDub({
+            name: draft.dub.name,
+            url,
+            file: new File([draft.dub.blob], draft.dub.name, {
+              type: draft.dub.blob.type || "audio/wav",
+            }),
+          });
+        }
+        setTargetLanguage(draft.targetLanguage);
+        setOriginalVolume(draft.originalVolume);
+        setDubVolume(draft.dubVolume);
+        setAutoDuck(draft.autoDuck);
+        setShowSubtitles(draft.showSubtitles);
+        setSegments(draft.segments);
+        setSelectedSegmentId(draft.selectedSegmentId);
+        setHistory(draft.history);
+        setPipelineMode(draft.pipelineMode);
+        for (const item of draft.segments) {
+          if (item.audioBase64) {
+            audioCacheRef.current.set(`${item.id}::${item.adaptedText}`, item.audioBase64);
+          }
+        }
+        setNotice("Restored your saved project from browser storage.");
+      })
+      .catch(() => {
+        // Ignore IndexedDB unavailability.
+      })
+      .finally(() => {
+        if (active) {
+          draftLoadedRef.current = true;
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!draftLoadedRef.current) {
+      return;
+    }
+    const hasCustomProject = Boolean(
+      video.file
+      || dub.file
+      || pipelineMode !== null
+      || history.undo.length > 0
+      || history.redo.length > 0,
+    );
+    if (!hasCustomProject) {
+      void clearStudioDraft().catch(() => undefined);
+      return;
+    }
+    void saveStudioDraft({
+      video: video.file ? { name: video.name, blob: video.file } : null,
+      dub: dub.file ? { name: dub.name, blob: dub.file } : null,
+      targetLanguage,
+      originalVolume,
+      dubVolume,
+      autoDuck,
+      showSubtitles,
+      segments,
+      selectedSegmentId,
+      history,
+      pipelineMode,
+      updatedAt: Date.now(),
+    }).catch(() => undefined);
+  }, [
+    autoDuck,
+    dub.file,
+    dub.name,
+    dubVolume,
+    history,
+    originalVolume,
+    pipelineMode,
+    segments,
+    selectedSegmentId,
+    showSubtitles,
+    targetLanguage,
+    video.file,
+    video.name,
+  ]);
+
+  useEffect(() => {
     return () => {
       if (videoObjectUrlRef.current) {
         URL.revokeObjectURL(videoObjectUrlRef.current);
@@ -553,9 +669,14 @@ export default function MediaStudio() {
     if (videoObjectUrlRef.current) {
       URL.revokeObjectURL(videoObjectUrlRef.current);
     }
+    if (dubObjectUrlRef.current) {
+      URL.revokeObjectURL(dubObjectUrlRef.current);
+      dubObjectUrlRef.current = null;
+    }
     const url = URL.createObjectURL(file);
     videoObjectUrlRef.current = url;
     setVideo({ name: file.name, url, file });
+    setDub(SAMPLE_AUDIO);
     setSegments([]);
     setSelectedSegmentId(null);
     setHistory(EMPTY_HISTORY);
@@ -592,6 +713,7 @@ export default function MediaStudio() {
     setPipelineMode(null);
     setError(null);
     setNotice("Sample clip and timeline restored.");
+    void clearStudioDraft().catch(() => undefined);
   };
 
   const togglePlayPause = () => {
