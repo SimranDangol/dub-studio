@@ -9,11 +9,13 @@ import {
   KeyRound,
   Languages,
   Loader2,
+  Maximize2,
   Pause,
   Play,
   RotateCcw,
   Sparkles,
   Volume2,
+  VolumeX,
 } from "lucide-react";
 import {
   useCallback,
@@ -706,6 +708,7 @@ export default function MediaStudio() {
         );
         if (stitched) {
           setDubBlob(stitched, `dub-${targetLanguage.toLowerCase()}.wav`);
+          setOriginalVolume(0);
         }
       }
 
@@ -1243,8 +1246,8 @@ export default function MediaStudio() {
               <div className="relative mx-auto overflow-hidden rounded border border-zinc-800/80 bg-zinc-950">
                 <video
                   aria-label="Video preview"
-                  className="aspect-video max-h-[360px] w-full bg-black object-contain"
-                  controls
+                  className="aspect-video max-h-[360px] w-full cursor-pointer bg-black object-contain"
+                  onClick={togglePlayPause}
                   onDurationChange={(event) => {
                     const nextDuration = event.currentTarget.duration;
                     setDuration(Number.isFinite(nextDuration) ? nextDuration : 0);
@@ -1263,7 +1266,7 @@ export default function MediaStudio() {
                 </video>
 
                 {showSubtitles && activeSubtitle && (
-                  <div className="pointer-events-none absolute right-4 bottom-12 left-4 flex justify-center">
+                  <div className="pointer-events-none absolute right-4 bottom-4 left-4 flex justify-center">
                     <span className="rounded bg-zinc-950/85 px-3 py-1.5 text-center text-xs font-medium text-white shadow backdrop-blur-sm">
                       {activeSubtitle}
                     </span>
@@ -1310,20 +1313,38 @@ export default function MediaStudio() {
                 <span className="font-mono text-[11px] tabular-nums text-zinc-500">
                   {formatTime(duration)}
                 </span>
+                <button
+                  type="button"
+                  aria-label="Fullscreen video"
+                  title="Fullscreen"
+                  onClick={() => void videoRef.current?.requestFullscreen?.()}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded border border-zinc-800 bg-zinc-900 text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-100"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
 
             <div className="grid gap-4 border-t border-zinc-800 bg-zinc-950/50 px-4 py-3 sm:grid-cols-3 sm:items-center">
-              <label className="space-y-1.5">
-                <span className="flex items-center justify-between text-[11px] text-zinc-400">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Volume2 className="h-3.5 w-3.5" />
-                    Original
-                  </span>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                  <button
+                    type="button"
+                    onClick={() => setOriginalVolume((current) => (current > 0 ? 0 : 0.8))}
+                    title={originalVolume > 0 ? "Mute original audio" : "Restore original audio"}
+                    className="inline-flex items-center gap-1.5 text-zinc-300 transition hover:text-white"
+                  >
+                    {originalVolume === 0 ? (
+                      <VolumeX className="h-3.5 w-3.5 text-rose-400" />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5" />
+                    )}
+                    <span>Original</span>
+                  </button>
                   <output className="font-mono text-zinc-300">
-                    {Math.round(originalVolume * 100)}%
+                    {originalVolume === 0 ? "Muted" : `${Math.round(originalVolume * 100)}%`}
                   </output>
-                </span>
+                </div>
                 <input
                   aria-label="Original audio volume"
                   className="studio-range w-full accent-zinc-200 bg-zinc-800"
@@ -1334,7 +1355,7 @@ export default function MediaStudio() {
                   value={originalVolume}
                   onChange={(event) => setOriginalVolume(Number(event.currentTarget.value))}
                 />
-              </label>
+              </div>
 
               <label className="space-y-1.5">
                 <span className="flex items-center justify-between text-[11px] text-zinc-400">
