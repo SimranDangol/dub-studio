@@ -9,7 +9,6 @@ import {
   KeyRound,
   Languages,
   Loader2,
-  Maximize2,
   Pause,
   Play,
   RotateCcw,
@@ -1313,15 +1312,6 @@ export default function MediaStudio() {
                 <span className="font-mono text-[11px] tabular-nums text-zinc-500">
                   {formatTime(duration)}
                 </span>
-                <button
-                  type="button"
-                  aria-label="Fullscreen video"
-                  title="Fullscreen"
-                  onClick={() => void videoRef.current?.requestFullscreen?.()}
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded border border-zinc-800 bg-zinc-900 text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-100"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                </button>
               </div>
             </div>
 
