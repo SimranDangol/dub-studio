@@ -6,20 +6,12 @@ import {
   Headphones,
   Import,
   Layers3,
-  Mic2,
-  Play,
   Plus,
   Settings2,
   Sparkles,
-  Upload,
-  Volume2,
   Waves,
 } from "lucide-react";
-
-const tracks = [
-  { label: "Original audio", icon: Volume2, color: "bg-slate-400", width: "73%" },
-  { label: "Dubbed voice", icon: Mic2, color: "bg-violet-400", width: "58%" },
-];
+import MediaStudio from "@/components/media-studio";
 
 export default function Home() {
   return (
@@ -75,7 +67,7 @@ export default function Home() {
               <span className="kicker"><Sparkles size={14} /> START A NEW PROJECT</span>
               <h2 id="create-heading">Your next story,<br />in another language.</h2>
               <p>Bring a video or audio clip. We&apos;ll help you translate, voice, and fine-tune every moment.</p>
-              <button className="button button-primary"><Plus size={17} /> Create a project</button>
+              <a className="button button-primary" href="#media-engine-heading"><Plus size={17} /> Try the media engine</a>
               <p className="privacy-note"><span /> Your media stays in your browser until you choose to process it.</p>
             </div>
             <div aria-hidden="true" className="sound-art">
@@ -87,21 +79,7 @@ export default function Home() {
             </div>
           </section>
 
-          <div className="section-heading"><div><h2>Recent projects</h2><p>Pick up where you left off.</p></div><button className="text-button">View all <span>→</span></button></div>
-
-          <section aria-label="Recent projects" className="project-card">
-            <div className="project-preview"><div className="preview-sun" /><div className="preview-hill hill-back" /><div className="preview-hill hill-front" /><span className="preview-duration">00:32</span><button aria-label="Play sample project" className="preview-play"><Play size={15} fill="currentColor" /></button></div>
-            <div className="project-details">
-              <div className="project-title-row"><div><h3>Untitled project</h3><p>Created just now <span>·</span> Draft</p></div><button aria-label="Project options" className="icon-button"><Settings2 size={17} /></button></div>
-              <div className="track-list">{tracks.map((track) => {
-                const Icon = track.icon;
-                return <div className="track-row" key={track.label}><Icon className="track-icon" size={14} /><span className="track-name">{track.label}</span><div className="track-lane"><span className={`waveform ${track.color}`} style={{ width: track.width }} /></div></div>;
-              })}</div>
-              <div className="project-footer"><span><span className="language-dot" /> English <span className="language-arrow">→</span> Spanish</span><span className="project-state"><span /> Ready to edit</span></div>
-            </div>
-          </section>
-
-          <div className="empty-hint"><Upload size={15} /><span>Have a clip ready?</span><button className="text-button">Drop a file here <span>↗</span></button></div>
+          <MediaStudio />
         </div>
         <footer className="footer"><span>Dub Studio <span>·</span> Make every voice heard</span><span>Built for creators, everywhere.</span></footer>
       </section>
