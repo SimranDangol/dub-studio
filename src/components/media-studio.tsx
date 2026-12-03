@@ -117,8 +117,8 @@ interface HealthSummary {
 }
 
 const SAMPLE_VIDEO: SelectedMedia = {
-  name: "city-sample.webm",
-  url: "/samples/city-sample.webm",
+  name: "Video Project.mp4",
+  url: "/samples/video-project.mp4",
 };
 
 const SAMPLE_AUDIO: SelectedMedia = {

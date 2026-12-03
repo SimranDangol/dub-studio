@@ -14,7 +14,7 @@ Open [http://localhost:3000](http://localhost:3000). Provider credentials are op
 
 ## Browser media engine
 
-The Studio includes generated demo clips in `public/samples/` and lets you load local video and audio files. Playback routes both tracks through the Web Audio API, keeps the dub aligned to video seeking, and automatically lowers the original track while the dub is playing.
+The Studio starts with `public/samples/video-project.mp4` and a sample dub track from `public/samples/`; you can also load local video and audio files. Playback routes both tracks through the Web Audio API, keeps the dub aligned to video seeking, and automatically lowers the original track while the dub is playing.
 
 - **Extract 16 kHz WAV** decodes the selected video's audio in the browser, converts it to mono at 16 kHz, and downloads a PCM WAV.
 - **Export mix WAV** renders the original and dubbed tracks with their current levels and ducking in an `OfflineAudioContext`.
