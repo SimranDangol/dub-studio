@@ -4,8 +4,6 @@ import {
   AudioLines,
   Captions,
   Download,
-  FileAudio2,
-  FileVideo2,
   KeyRound,
   Languages,
   Loader2,
@@ -1334,8 +1332,7 @@ export default function MediaStudio() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white">
-                  <FileVideo2 className="h-3.5 w-3.5 text-zinc-400" />
+                <label className="inline-flex min-h-[32px] cursor-pointer items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white">
                   <span>Video</span>
                   <input
                     accept="video/*"
@@ -1352,8 +1349,7 @@ export default function MediaStudio() {
                   />
                 </label>
 
-                <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white">
-                  <FileAudio2 className="h-3.5 w-3.5 text-zinc-400" />
+                <label className="inline-flex min-h-[32px] cursor-pointer items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white">
                   <span>Dub WAV</span>
                   <input
                     accept="audio/*"
