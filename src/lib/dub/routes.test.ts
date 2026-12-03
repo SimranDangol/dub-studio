@@ -46,6 +46,44 @@ describe("dub API routes", () => {
     expect(body.segments).toHaveLength(1);
   });
 
+  it("rejects clips longer than 45 seconds with a clear trim instruction", async () => {
+    const wav = encodePcm16Wav([new Float32Array(16_000 * 46)], 16_000);
+    const form = new FormData();
+    form.append("audio", wav, "long-clip.wav");
+
+    const response = await transcribe(new Request("http://localhost/api/transcribe", {
+      method: "POST",
+      body: form,
+      headers: { "x-forwarded-for": "198.51.100.89" },
+    }));
+    const body = await response.json();
+
+    expect(response.status).toBe(413);
+    expect(body.error).toContain("46.0 seconds");
+    expect(body.error).toContain("maximum is 45 seconds");
+    expect(body.error).toContain("Trim the video and try again");
+  });
+
+  it("shows a clear Groq quota message when transcription falls back", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-groq-key");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("rate limited", { status: 429 })));
+
+    const wav = encodePcm16Wav([new Float32Array(16_000)], 16_000);
+    const form = new FormData();
+    form.append("audio", wav, "clip.wav");
+    const response = await transcribe(new Request("http://localhost/api/transcribe", {
+      method: "POST",
+      body: form,
+      headers: { "x-forwarded-for": "198.51.100.90" },
+    }));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.mode).toBe("demo");
+    expect(body.fallbackReason).toContain("Groq API quota or rate limit reached (HTTP 429)");
+    expect(body.fallbackReason).toContain("GROQ_API_KEY");
+  });
+
   it("creates and advances a polled dubbing job with explicit demo output", async () => {
     const created = await createDubJob(new Request("http://localhost/api/jobs/dub", {
       method: "POST",

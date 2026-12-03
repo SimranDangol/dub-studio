@@ -35,6 +35,7 @@ import {
   renderMixAsWav,
   type AudioSource,
 } from "@/lib/media/audio";
+import { MAX_CLIP_SECONDS } from "@/lib/dub/schema";
 import {
   clearStudioDraft,
   loadStudioDraft,
@@ -736,6 +737,16 @@ export default function MediaStudio() {
     setPipelineMode(null);
 
     try {
+      const videoDuration = videoRef.current?.duration ?? Number.NaN;
+      if (!Number.isFinite(videoDuration) || videoDuration <= 0) {
+        throw new Error("Wait for the video to load so its duration can be checked, then try again.");
+      }
+      if (videoDuration > MAX_CLIP_SECONDS) {
+        throw new Error(
+          `This video is ${videoDuration.toFixed(1)} seconds long. The maximum is ${MAX_CLIP_SECONDS} seconds. Trim it and try again.`,
+        );
+      }
+
       setPipelineStage("Extracting 16 kHz audio…");
       const wavBlob = await extractAudioAsWav(mediaSource(video));
 
@@ -839,11 +850,17 @@ export default function MediaStudio() {
             : "Demo Adaptation"
       }`;
       setPipelineMode(modeSummary);
-      setNotice(
-        job.fallbackReason
-          ? `Dub timeline ready (${modeSummary}). Note: ${job.fallbackReason}`
-          : `Dubbing complete in ${targetLanguage} (${nextSegments.length} synced segments).`,
-      );
+      const fallbackReasons = [
+        transcribeData.fallbackReason,
+        job.fallbackReason,
+      ].filter((reason): reason is string => Boolean(reason));
+      if (fallbackReasons.length > 0) {
+        setError(
+          `Dubbing finished with provider fallback (${modeSummary}); some output may be demo text or missing audio. ${fallbackReasons.join(" ")}`,
+        );
+      } else {
+        setNotice(`Dubbing complete in ${targetLanguage} (${nextSegments.length} synced segments).`);
+      }
     } catch (pipelineError) {
       setError(messageFromError(pipelineError));
     } finally {

@@ -6,7 +6,7 @@ import {
   evaluateTimeline,
   type Timeline,
 } from "@/lib/agent/tools";
-import { translateSegments } from "@/lib/dub/providers";
+import { synthesizeWithElevenLabs, translateSegments } from "@/lib/dub/providers";
 import { computeSegmentPlaybackRate } from "@/lib/media/audio";
 import {
   getTelemetrySummary,
@@ -242,6 +242,36 @@ describe("dub-studio evaluation suite", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(translated).toEqual(["Hola."]);
+  });
+
+  it("explains Gemini quota exhaustion after retrying fallback models", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "eval-gemini-key");
+    vi.stubEnv("GEMINI_MODEL", "");
+    const fetchMock = vi.fn(async () => new Response("quota exceeded", { status: 429 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(translateSegments(
+      [{ id: "s1", start: 0, end: 1.5, text: "Hello." }],
+      "Spanish",
+    )).rejects.toThrow(
+      "Gemini API quota or rate limit reached (HTTP 429). Check GEMINI_API_KEY quota and billing, or wait before retrying.",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("explains ElevenLabs quota exhaustion", async () => {
+    vi.stubEnv("ELEVENLABS_API_KEY", "eval-elevenlabs-key");
+    vi.stubEnv("ELEVENLABS_VOICE_ID", "test-voice");
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(JSON.stringify({ detail: "quota exceeded" }), {
+        status: 429,
+        headers: { "content-type": "application/json" },
+      }),
+    ));
+
+    await expect(synthesizeWithElevenLabs("Hello.")).rejects.toThrow(
+      "ElevenLabs API quota or rate limit reached (HTTP 429). Check ELEVENLABS_API_KEY quota and billing, or wait before retrying.",
+    );
   });
 
   it("records structured telemetry and exposes readiness without leaking secrets", async () => {

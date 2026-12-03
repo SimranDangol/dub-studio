@@ -1,3 +1,5 @@
+import { providerHttpError } from "./provider-errors";
+
 export const GEMINI_FLASH_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
@@ -43,7 +45,7 @@ export async function callGeminiGenerateContent(
         return response.json();
       }
 
-      lastError = new Error(`${errorLabel} request failed (${response.status}).`);
+      lastError = providerHttpError(errorLabel, "GEMINI_API_KEY", response.status);
       if (!RETRYABLE_STATUSES.has(response.status) || index === candidates.length - 1) {
         break;
       }

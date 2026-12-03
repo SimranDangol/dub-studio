@@ -49,7 +49,10 @@ export async function POST(request: Request): Promise<Response> {
     return failure(error instanceof Error ? error.message : "Invalid WAV file.", 400);
   }
   if (duration > MAX_CLIP_SECONDS) {
-    return failure(`Audio must be ${MAX_CLIP_SECONDS} seconds or shorter.`, 413);
+    return failure(
+      `Clip is ${duration.toFixed(1)} seconds long. The maximum is ${MAX_CLIP_SECONDS} seconds. Trim the video and try again.`,
+      413,
+    );
   }
 
   let allowance: Awaited<ReturnType<typeof consumeCredit>>;

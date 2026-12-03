@@ -1,4 +1,5 @@
 import { callGeminiGenerateContent } from "../gemini";
+import { providerHttpError } from "../provider-errors";
 import type { DubSegmentInput } from "./schema";
 import { z } from "zod";
 
@@ -21,10 +22,6 @@ type WhisperPayload = {
   segments?: Array<{ start?: number; end?: number; text?: string }>;
   text?: string;
 };
-
-function providerError(provider: string, status: number): Error {
-  return new Error(`${provider} request failed (${status}).`);
-}
 
 export function parsePcmWavDuration(buffer: ArrayBuffer): number {
   if (buffer.byteLength < 44) {
@@ -87,7 +84,7 @@ export async function transcribeWithGroq(
     signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
   if (!response.ok) {
-    throw providerError("Groq", response.status);
+    throw providerHttpError("Groq", "GROQ_API_KEY", response.status);
   }
 
   const payload = (await response.json()) as WhisperPayload;
@@ -229,6 +226,11 @@ export async function synthesizeWithElevenLabs(
     },
   );
   if (!response.ok) {
+    const statusError = providerHttpError(
+      "ElevenLabs",
+      "ELEVENLABS_API_KEY",
+      response.status,
+    );
     let detailMessage = "";
     try {
       const errorJson = (await response.json()) as {
@@ -245,8 +247,8 @@ export async function synthesizeWithElevenLabs(
     const cleanDetail = detailMessage.trim().slice(0, 180);
     throw new Error(
       cleanDetail
-        ? `ElevenLabs request failed (${response.status}): ${cleanDetail}`
-        : `ElevenLabs request failed (${response.status}).`,
+        ? `${statusError.message} Provider detail: ${cleanDetail}`
+        : statusError.message,
     );
   }
   if (!response.headers.get("content-type")?.toLowerCase().includes("audio")) {
