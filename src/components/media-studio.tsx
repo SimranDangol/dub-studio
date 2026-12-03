@@ -12,7 +12,6 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -1262,11 +1261,7 @@ export default function MediaStudio() {
               onClick={() => void handleTranscribeAndDub()}
               className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-md bg-amber-400 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60 sm:flex-initial"
             >
-              {pipelineStage ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="h-3.5 w-3.5" />
-              )}
+              {pipelineStage && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span className="truncate">{pipelineStage ?? "Transcribe & Dub"}</span>
             </button>
 
