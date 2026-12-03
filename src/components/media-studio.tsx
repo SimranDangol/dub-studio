@@ -592,7 +592,12 @@ export default function MediaStudio() {
     if (!videoElement) {
       return;
     }
+    void graphRef.current?.context.resume();
     if (videoElement.paused) {
+      if (videoElement.ended || (duration > 0 && videoElement.currentTime >= duration - 0.05)) {
+        videoElement.currentTime = 0;
+        setCurrentTime(0);
+      }
       void videoElement.play().catch((playError: unknown) => {
         setError(`Could not start playback: ${messageFromError(playError)}`);
       });
