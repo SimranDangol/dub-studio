@@ -36,6 +36,14 @@ The public limits are 10 transcription requests and 5 dubbing jobs per IP per ho
 
 Rate limits and job state use Upstash Redis when both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured. Without Redis they use in-memory state, suitable for local/single-process development only; configure Redis for reliable polling on serverless deployments. A partially configured Redis connection fails explicitly rather than silently bypassing limits.
 
+## Creative agent and MCP
+
+- `POST /api/agent` accepts `{ "prompt": "make segment 1 shorter", "timeline": { "segments": [{ "id": "segment-1", "start": 0, "end": 2, "sourceDuration": 2, "sourceText": "Hello", "adaptedText": "Hola" }], "originalVolume": 0.8, "dubbedVolume": 1, "autoDuck": true } }`. It returns a validated timeline patch, timing evaluation, and undo/redo snapshots. Send `action: "undo"` or `"redo"` with the current timeline and returned history to navigate snapshots.
+- Gemini selects among `adapt_segment_duration`, `regenerate_segment`, `shift_segment`, `set_mix_levels`, and `evaluate_timeline`. If Gemini is unavailable, supported basic edits use an explicitly labeled deterministic demo planner.
+- `POST /api/mcp` implements stateless Streamable HTTP MCP. Its five tools accept a timeline and return a validated updated timeline or timing evaluation. Use `tools/list` to inspect available tools and `tools/call` to invoke one.
+
+The creative agent is limited to 20 requests per IP per hour and MCP to 120 requests per IP per hour. Timeline/history state is passed by the caller, so undo/redo does not depend on server memory. The optional `DUB_UNLOCK_CODE` applies to agent requests and MCP requests.
+
 ## Stack
 
 - Next.js App Router, React, TypeScript, and Tailwind CSS

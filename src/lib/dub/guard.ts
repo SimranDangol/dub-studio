@@ -4,6 +4,8 @@ const WINDOW_SECONDS = 60 * 60;
 const LIMITS = {
   transcribe: 10,
   dub: 5,
+  agent: 20,
+  mcp: 120,
 } as const;
 
 type Action = keyof typeof LIMITS;
