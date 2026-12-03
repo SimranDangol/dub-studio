@@ -240,7 +240,7 @@ function drawSubtitleOverlay(
 ): void {
   const fontSize = Math.max(16, Math.round(height * 0.042));
   ctx.save();
-  ctx.font = `600 ${fontSize}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.font = `600 ${fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const paddingX = 18;
@@ -1196,11 +1196,11 @@ export default function MediaStudio() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
-      <header className="sticky top-0 z-20 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded bg-amber-400 text-zinc-950">
+      <header className="sticky top-0 z-20 border-b border-zinc-800/90 bg-zinc-950/90 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-3.5 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 items-center justify-between gap-2 sm:justify-start sm:gap-3">
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="grid h-7 w-7 place-items-center rounded-md bg-amber-400 text-zinc-950">
                 <AudioLines className="h-4 w-4" />
               </span>
               <span className="text-sm font-semibold tracking-tight text-white">
@@ -1208,7 +1208,10 @@ export default function MediaStudio() {
               </span>
             </div>
             <span className="hidden h-4 w-px bg-zinc-800 sm:inline-block" />
-            <span className="hidden rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[11px] text-zinc-400 sm:inline-block">
+            <span
+              title={video.name}
+              className="max-w-[160px] truncate rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[11px] text-zinc-400 sm:max-w-[220px]"
+            >
               {video.name}
             </span>
             {pipelineMode && (
@@ -1219,8 +1222,8 @@ export default function MediaStudio() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5">
-              <Languages className="h-3.5 w-3.5 text-zinc-400" />
+            <div className="flex min-h-[34px] items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1">
+              <Languages className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
               <label htmlFor="target-language" className="sr-only">
                 Target language
               </label>
@@ -1243,10 +1246,10 @@ export default function MediaStudio() {
               type="button"
               onClick={() => setShowUnlockInput((current) => !current)}
               title="Optional unlock code"
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition ${
                 unlockCode
                   ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                  : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700 hover:text-white"
               }`}
             >
               <KeyRound className="h-3.5 w-3.5" />
@@ -1257,21 +1260,21 @@ export default function MediaStudio() {
               type="button"
               disabled={pipelineStage !== null}
               onClick={() => void handleTranscribeAndDub()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-amber-400 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-md bg-amber-400 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60 sm:flex-initial"
             >
               {pipelineStage ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}
-              <span>{pipelineStage ?? "Transcribe & Dub"}</span>
+              <span className="truncate">{pipelineStage ?? "Transcribe & Dub"}</span>
             </button>
 
             <button
               type="button"
               onClick={restoreSamples}
               title="Reset to built-in sample media"
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:border-zinc-700 hover:text-white"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Reset</span>
@@ -1280,8 +1283,8 @@ export default function MediaStudio() {
         </div>
 
         {showUnlockInput && (
-          <div className="border-t border-zinc-800/80 bg-zinc-900/70 px-4 py-2 sm:px-6">
-            <div className="mx-auto flex max-w-7xl items-center gap-2">
+          <div className="border-t border-zinc-800/80 bg-zinc-900/70 px-3.5 py-2.5 sm:px-6">
+            <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center">
               <label htmlFor="unlock-code-input" className="text-xs text-zinc-400">
                 Server unlock code (only if configured via <code className="font-mono text-zinc-200">DUB_UNLOCK_CODE</code>):
               </label>
@@ -1291,20 +1294,20 @@ export default function MediaStudio() {
                 value={unlockCode}
                 onChange={(event) => setUnlockCode(event.target.value)}
                 placeholder="Optional passcode"
-                className="w-48 rounded border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+                className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-amber-400/60 focus:outline-none sm:w-52"
               />
             </div>
           </div>
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-4 py-4 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3.5 py-4 sm:px-6">
         {(error || notice) && (
           <div className="space-y-2">
             {error && (
               <p
                 role="alert"
-                className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+                className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-rose-200"
               >
                 {error}
               </p>
@@ -1312,7 +1315,7 @@ export default function MediaStudio() {
             {notice && (
               <p
                 role="status"
-                className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
+                className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-200"
               >
                 {notice}
               </p>
@@ -1320,23 +1323,23 @@ export default function MediaStudio() {
           </div>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_370px] xl:grid-cols-[minmax(0,1fr)_400px]">
           <section
             aria-labelledby="media-engine-heading"
-            className="flex flex-col rounded-lg border border-zinc-800 bg-zinc-900/60"
+            className="min-w-0 flex flex-col rounded-xl border border-zinc-800/90 bg-zinc-900/60 shadow-sm"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 px-4 py-3">
-              <div>
-                <h1 id="media-engine-heading" className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
+            <div className="flex flex-col gap-2.5 border-b border-zinc-800 px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+              <div className="min-w-0">
+                <h1 id="media-engine-heading" className="text-xs font-semibold tracking-wide text-zinc-100 uppercase">
                   Monitor &amp; Audio Mixer
                 </h1>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-xs text-zinc-400">
                   Client-side Web Audio ducking, 16 kHz WAV extraction, and WebM export
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] text-zinc-300 transition hover:border-zinc-700 hover:text-white">
+                <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white">
                   <FileVideo2 className="h-3.5 w-3.5 text-zinc-400" />
                   <span>Video</span>
                   <input
@@ -1354,7 +1357,7 @@ export default function MediaStudio() {
                   />
                 </label>
 
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] text-zinc-300 transition hover:border-zinc-700 hover:text-white">
+                <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white">
                   <FileAudio2 className="h-3.5 w-3.5 text-zinc-400" />
                   <span>Dub WAV</span>
                   <input
@@ -1375,7 +1378,7 @@ export default function MediaStudio() {
                 <button
                   type="button"
                   onClick={() => setShowSubtitles((current) => !current)}
-                  className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] transition ${
+                  className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition ${
                     showSubtitles
                       ? "border-amber-400/40 bg-amber-400/10 text-amber-200"
                       : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-200"
@@ -1387,11 +1390,11 @@ export default function MediaStudio() {
               </div>
             </div>
 
-            <div className="relative bg-black p-3">
-              <div className="relative mx-auto overflow-hidden rounded border border-zinc-800/80 bg-zinc-950">
+            <div className="relative bg-black p-2.5 sm:p-3">
+              <div className="relative mx-auto overflow-hidden rounded-lg border border-zinc-800/80 bg-zinc-950">
                 <video
                   aria-label="Video preview"
-                  className="aspect-video max-h-[360px] w-full cursor-pointer bg-black object-contain"
+                  className="aspect-video max-h-[260px] w-full cursor-pointer bg-black object-contain sm:max-h-[340px] lg:max-h-[380px]"
                   onClick={togglePlayPause}
                   onDurationChange={(event) => {
                     const nextDuration = event.currentTarget.duration;
@@ -1411,20 +1414,20 @@ export default function MediaStudio() {
                 </video>
 
                 {showSubtitles && activeSubtitle && (
-                  <div className="pointer-events-none absolute right-4 bottom-4 left-4 flex justify-center">
-                    <span className="rounded bg-zinc-950/85 px-3 py-1.5 text-center text-xs font-medium text-white shadow backdrop-blur-sm">
+                  <div className="pointer-events-none absolute right-3 bottom-3 left-3 flex justify-center sm:right-4 sm:bottom-4 sm:left-4">
+                    <span className="max-w-[92%] rounded-md bg-zinc-950/85 px-3 py-1.5 text-center text-xs font-medium text-white shadow backdrop-blur-sm sm:text-sm">
                       {activeSubtitle}
                     </span>
                   </div>
                 )}
               </div>
 
-              <div className="mt-3 flex items-center gap-3 px-1">
+              <div className="mt-3 flex items-center gap-2.5 px-0.5 sm:gap-3 sm:px-1">
                 <button
                   type="button"
                   onClick={togglePlayPause}
                   aria-label={isPlaying ? "Pause video" : "Play video"}
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded border border-zinc-800 bg-zinc-900 text-zinc-100 transition hover:border-zinc-700 hover:bg-zinc-800"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-zinc-800 bg-zinc-900 text-zinc-100 transition hover:border-zinc-700 hover:bg-zinc-800"
                 >
                   {isPlaying ? (
                     <Pause className="h-3.5 w-3.5" />
@@ -1432,7 +1435,7 @@ export default function MediaStudio() {
                     <Play className="h-3.5 w-3.5" fill="currentColor" />
                   )}
                 </button>
-                <span className="font-mono text-[11px] tabular-nums text-zinc-400">
+                <span className="font-mono text-xs tabular-nums text-zinc-400">
                   {formatTime(currentTime)}
                 </span>
                 <input
@@ -1455,20 +1458,20 @@ export default function MediaStudio() {
                     }
                   }}
                 />
-                <span className="font-mono text-[11px] tabular-nums text-zinc-500">
+                <span className="font-mono text-xs tabular-nums text-zinc-500">
                   {formatTime(duration)}
                 </span>
               </div>
             </div>
 
-            <div className="grid gap-4 border-t border-zinc-800 bg-zinc-950/50 px-4 py-3 sm:grid-cols-3 sm:items-center">
+            <div className="grid grid-cols-1 gap-3.5 border-t border-zinc-800 bg-zinc-950/50 px-3.5 py-3.5 sm:grid-cols-3 sm:items-center sm:gap-4 sm:px-4">
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                <div className="flex items-center justify-between text-xs text-zinc-400">
                   <button
                     type="button"
                     onClick={() => setOriginalVolume((current) => (current > 0 ? 0 : 0.8))}
                     title={originalVolume > 0 ? "Mute original audio" : "Restore original audio"}
-                    className="inline-flex items-center gap-1.5 text-zinc-300 transition hover:text-white"
+                    className="inline-flex items-center gap-1.5 font-medium text-zinc-300 transition hover:text-white"
                   >
                     {originalVolume === 0 ? (
                       <VolumeX className="h-3.5 w-3.5 text-rose-400" />
@@ -1494,8 +1497,8 @@ export default function MediaStudio() {
               </div>
 
               <label className="space-y-1.5">
-                <span className="flex items-center justify-between text-[11px] text-zinc-400">
-                  <span className="inline-flex items-center gap-1.5">
+                <span className="flex items-center justify-between text-xs text-zinc-400">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-zinc-300">
                     <AudioLines className="h-3.5 w-3.5 text-amber-400" />
                     Dub track
                   </span>
@@ -1515,12 +1518,12 @@ export default function MediaStudio() {
                 />
               </label>
 
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-zinc-800 bg-zinc-900/70 px-3 py-2">
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900/70 px-3 py-2">
                 <div>
-                  <span className="block text-[11px] font-medium text-zinc-200">
+                  <span className="block text-xs font-medium text-zinc-200">
                     Auto-duck original
                   </span>
-                  <span className="block text-[10px] text-zinc-500">
+                  <span className="block text-[11px] text-zinc-500">
                     Lower source during dub
                   </span>
                 </div>
@@ -1535,47 +1538,47 @@ export default function MediaStudio() {
               <audio aria-label="Dub audio track" className="hidden" preload="auto" ref={dubRef} src={dub.url} />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 px-4 py-3">
-              <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+            <div className="flex flex-col gap-3 border-t border-zinc-800 px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+              <div className="flex min-w-0 items-center gap-2 text-xs text-zinc-400">
                 <span
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-2 w-2 shrink-0 rounded-full ${
                     audioReady ? "bg-emerald-400" : "bg-amber-400"
                   }`}
                 />
-                <span>{audioReady ? "Web Audio synced" : "Initializing audio graph…"}</span>
+                <span className="shrink-0">{audioReady ? "Web Audio synced" : "Initializing audio…"}</span>
                 <span className="text-zinc-700">·</span>
-                <span className="truncate font-mono text-[10px] text-zinc-500" title={dub.name}>
+                <span className="min-w-0 truncate font-mono text-[11px] text-zinc-500" title={dub.name}>
                   {dub.name}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   disabled={exporting !== null}
                   onClick={() => void handleExtract()}
-                  className="inline-flex items-center gap-1.5 rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white disabled:cursor-wait disabled:opacity-50"
+                  className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white disabled:cursor-wait disabled:opacity-50"
                 >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{exporting === "extract" ? "Extracting…" : "16 kHz WAV"}</span>
+                  <Download className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{exporting === "extract" ? "Extracting…" : "16 kHz WAV"}</span>
                 </button>
                 <button
                   type="button"
                   disabled={exporting !== null || duration <= 0}
                   onClick={() => void handleWavExport()}
-                  className="inline-flex items-center gap-1.5 rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white disabled:cursor-wait disabled:opacity-50"
+                  className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:text-white disabled:cursor-wait disabled:opacity-50"
                 >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{exporting === "wav" ? "Rendering…" : "Mix WAV"}</span>
+                  <Download className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{exporting === "wav" ? "Rendering…" : "Mix WAV"}</span>
                 </button>
                 <button
                   type="button"
                   disabled={exporting !== null || duration <= 0 || !audioReady}
                   onClick={() => void handleWebmExport()}
-                  className="inline-flex items-center gap-1.5 rounded bg-zinc-100 px-3 py-1.5 text-[11px] font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-wait disabled:opacity-50"
+                  className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-wait disabled:opacity-50"
                 >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{exporting === "webm" ? "Recording…" : "Export WebM"}</span>
+                  <Download className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{exporting === "webm" ? "Recording…" : "Export WebM"}</span>
                 </button>
               </div>
             </div>
@@ -1605,8 +1608,8 @@ export default function MediaStudio() {
         />
 
         {health && (
-          <footer className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-zinc-900/40 px-4 py-2.5 text-[11px] text-zinc-400">
-            <div className="flex flex-wrap items-center gap-2 font-mono">
+          <footer className="flex flex-col gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/40 px-4 py-2.5 text-xs text-zinc-400 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px]">
               <span className="text-zinc-500 uppercase">Runtime</span>
               <span className={health.providers.groq ? "text-emerald-300" : "text-zinc-500"}>
                 Groq:{health.providers.groq ? "on" : "demo"}
@@ -1620,7 +1623,7 @@ export default function MediaStudio() {
               <span className="text-zinc-700">·</span>
               <span>Storage:{health.storage}</span>
             </div>
-            <div className="flex items-center gap-3 font-mono text-zinc-500">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-zinc-500">
               <span>{health.telemetry.totalRequests} req</span>
               <span>{health.telemetry.avgLatencyMs} ms avg</span>
               <span>{health.telemetry.charsSynthesized} TTS chars</span>
