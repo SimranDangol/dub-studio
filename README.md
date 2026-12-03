@@ -32,9 +32,10 @@ The sample timeline is a preview, not a completed dubbing job. It contains Spani
 
 - Dubbing supports clips up to **45 seconds**.
 - The extracted audio sent to `/api/transcribe` must be at most **1.5 MB**, mono, 16 kHz, and 16-bit PCM WAV. The 45-second limit is designed to fit under the upload cap.
+- If a video is longer than 45 seconds, the Studio displays its duration and asks the user to trim it before extraction, so no audio upload or dubbing job is started. The API independently rejects direct over-limit calls with HTTP `413` and a trim instruction, before calling Groq or consuming a transcription credit.
 - A dubbing job accepts **1–8 non-overlapping segments**. Groq transcription output is consolidated to at most eight segments.
 - The original video is processed locally; the server receives the extracted WAV, not the original video file. Browser codec support and available memory still affect which local videos can be played.
-- Per IP, the API allows **10 transcription requests** and **5 dubbing jobs per hour**. The creative agent allows 20 requests per hour and MCP allows 120 requests per hour.
+- **Dub Studio's own limits** (separate from provider quotas): per IP, 10 transcription requests and 5 dubbing jobs per hour; the creative agent allows 20 requests per hour and MCP allows 120 requests per hour.
 
 The file picker accepts browser-supported video and audio formats. WebM export requires Web Audio, canvas capture, and `MediaRecorder` support in the browser.
 
@@ -51,11 +52,14 @@ Copy `.env.example` to `.env.local`, add the credentials you need, and restart t
 | `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Persistent serverless job state and rate limits |
 | `DUB_UNLOCK_CODE` | Optional passcode required by API routes |
 
+Free-tier API keys are fine when the provider enables API access for your account; Dub Studio does not require paid provider plans. Groq, Gemini, and ElevenLabs each have separate account/model quotas and rate limits, independent of Dub Studio's limits above. Exact free-tier amounts and reset times vary by provider and account and can change, so this README does not promise fixed provider quotas. Dub Studio does not read or display remaining provider quota; it reports the provider and key name when a quota/rate-limit response is received. Check that provider's account dashboard for remaining usage.
+
 Never commit `.env` or `.env.local`. When providers are missing, unavailable, or time out:
 
-- Groq failure returns a clearly labeled demo transcript.
-- Gemini translation failure returns labeled demo adaptation. The job can complete, but its text is not a real translation.
-- ElevenLabs failure can leave translated text available without generated audio for affected segments.
+- Groq failure returns a clearly labeled demo transcript. A 429 includes a visible message that the Groq API quota or rate limit was reached and names `GROQ_API_KEY`.
+- Gemini translation failure returns labeled demo adaptation. A 429 names the Gemini quota/rate limit and `GEMINI_API_KEY`; the job may complete, but the demo text is not a real translation and no speech is generated for it.
+- ElevenLabs failure leaves translated text available but may omit generated audio for affected segments. A 429 identifies the ElevenLabs quota/rate limit and `ELEVENLABS_API_KEY`.
+- Provider fallback details appear as an alert, not a success notice. Missing keys, rejected keys, permission/billing problems, exhausted quota, and temporary provider outages have distinct messages where the provider supplies an HTTP status.
 
 `GET /api/health` reports whether provider credentials are configured and whether storage uses Redis or memory. A provider marked `true` means its key is present; it does **not** prove the provider API is reachable or that a request will succeed. If the UI says `Groq → Demo Adaptation` and mentions a timeout, Groq succeeded but translation fell back.
 
